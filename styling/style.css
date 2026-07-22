@@ -1,0 +1,73 @@
+/* ---------- Background ---------- */
+
+.stApp{
+    background: #f4f8fb;
+}
+
+/* ---------- Main Title ---------- */
+
+h1{
+    color:#1B5E20;
+    text-align:center;
+    font-weight:700;
+}
+
+/* ---------- Headers ---------- */
+
+h2,h3{
+    color:#2E7D32;
+}
+
+/* ---------- Buttons ---------- */
+
+.stButton>button{
+    width:100%;
+    background:#2E8B57;
+    color:white;
+    border:none;
+    border-radius:12px;
+    padding:14px;
+    font-size:18px;
+    font-weight:bold;
+}
+
+.stButton>button:hover{
+    background:#1B5E20;
+    transition:0.3s;
+}
+
+/* ---------- Metric Cards ---------- */
+
+[data-testid="stMetric"]{
+
+    background:white;
+
+    padding:20px;
+
+    border-radius:15px;
+
+    box-shadow:0px 5px 15px rgba(0,0,0,0.1);
+
+}
+
+/* ---------- Dataframe ---------- */
+
+[data-testid="stDataFrame"]{
+
+    border-radius:15px;
+
+}
+
+/* ---------- Sidebar ---------- */
+
+section[data-testid="stSidebar"]{
+
+    background:#E8F5E9;
+
+}
+
+/* ---------- Divider ---------- */
+
+hr{
+    border:1px solid #c8e6c9;
+}
