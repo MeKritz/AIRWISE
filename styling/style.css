@@ -1,73 +1,127 @@
-/* ---------- Background ---------- */
 
 .stApp{
-    background: #f4f8fb;
+    background: linear-gradient(135deg,#eef7f1,#dff4ff);
 }
 
-/* ---------- Main Title ---------- */
+/* Sidebar */
+
+section[data-testid="stSidebar"]{
+    background:#0f172a;
+}
+
+section[data-testid="stSidebar"] *{
+    color:white;
+}
+
+/* Main Title */
 
 h1{
-    color:#1B5E20;
+    color:#166534;
+    font-size:48px;
     text-align:center;
     font-weight:700;
 }
 
-/* ---------- Headers ---------- */
+/* Headers */
 
 h2,h3{
-    color:#2E7D32;
+    color:#14532d;
 }
 
-/* ---------- Buttons ---------- */
+/* Buttons */
 
 .stButton>button{
+
     width:100%;
-    background:#2E8B57;
-    color:white;
-    border:none;
+
     border-radius:12px;
-    padding:14px;
+
+    background:#22c55e;
+
+    color:white;
+
+    border:none;
+
+    padding:15px;
+
     font-size:18px;
+
     font-weight:bold;
+
+    transition:.3s;
+
 }
 
 .stButton>button:hover{
-    background:#1B5E20;
-    transition:0.3s;
+
+    background:#15803d;
+
+    transform:scale(1.02);
+
 }
 
-/* ---------- Metric Cards ---------- */
+/* Inputs */
+
+.stTextInput input{
+
+    border-radius:12px;
+
+    border:2px solid #bbf7d0;
+
+}
+
+.stSelectbox div{
+
+    border-radius:12px;
+
+}
+
+.stDateInput{
+
+    border-radius:12px;
+
+}
+
+.stTimeInput{
+
+    border-radius:12px;
+
+}
+
+/* Metrics */
 
 [data-testid="stMetric"]{
 
     background:white;
 
-    padding:20px;
+    border-radius:18px;
 
-    border-radius:15px;
+    padding:18px;
 
-    box-shadow:0px 5px 15px rgba(0,0,0,0.1);
+    box-shadow:0px 8px 20px rgba(0,0,0,.08);
 
 }
 
-/* ---------- Dataframe ---------- */
+/* Dataframe */
 
 [data-testid="stDataFrame"]{
 
-    border-radius:15px;
+    border-radius:18px;
 
 }
 
-/* ---------- Sidebar ---------- */
+/* Expanders */
 
-section[data-testid="stSidebar"]{
+.streamlit-expanderHeader{
 
-    background:#E8F5E9;
+    font-weight:bold;
 
 }
 
-/* ---------- Divider ---------- */
+/* Divider */
 
 hr{
-    border:1px solid #c8e6c9;
+
+    border:1px solid #d1fae5;
+
 }

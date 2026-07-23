@@ -7,11 +7,6 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-st.set_page_config(
-    page_title="AirWise",
-    page_icon="🌿",
-    layout="wide"
-)
 
 st.markdown("""
 <div style="text-align:center;padding:40px">

@@ -10,11 +10,6 @@ from datetime import date, datetime
 from streamlit_folium import st_folium
 from utils.map_utils import create_sample_map
 
-st.set_page_config(
-    page_title="Route Planner",
-    page_icon="🗺️",
-    layout="wide"
-)
 
 st.title("🗺️ Route Planner")
 st.write("Plan your journey and find the cleanest route.")

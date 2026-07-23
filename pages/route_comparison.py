@@ -9,11 +9,6 @@ st.markdown(
 import pandas as pd
 import plotly.express as px
 
-st.set_page_config(
-    page_title="Route Comparison",
-    page_icon="📊",
-    layout="wide"
-)
 st.title("📊 Route Comparison Dashboard")
 
 st.write(
