@@ -1,0 +1,104 @@
+"""
+AirWise - Final Model Training (Model Training part of the project)
+------------------------------------------------------------------------
+Trains and compares multiple algorithms on the (enhanced) pollution
+dataset, then saves the best-performing model for the frontend to use.
+
+Run:
+    python final_train.py
+Produces:
+    final_aqi_model.pkl   -> best model, ready for predict.py
+    model_report.csv      -> comparison table for your project report
+"""
+
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_absolute_error, r2_score, mean_squared_error
+from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor, StackingRegressor
+from sklearn.linear_model import Ridge
+import xgboost as xgb
+import lightgbm as lgb
+from catboost import CatBoostRegressor
+import joblib
+
+# ---------- 1. Load data ----------
+df = pd.read_csv("bangalore_airwise_dataset.csv")
+df["datetime"] = pd.to_datetime(df["datetime"])
+
+FEATURES = [
+    "latitude", "longitude",
+    "temperature", "humidity", "wind_speed", "pressure", "rainfall",
+    "hour", "day_of_week", "month"
+]
+TARGET = "PM2_5"
+
+X = df[FEATURES]
+y = df[TARGET]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# ---------- 2. Train candidate models ----------
+models = {
+    "Random Forest": RandomForestRegressor(n_estimators=200, max_depth=12, random_state=42, n_jobs=-1),
+    "Gradient Boosting": GradientBoostingRegressor(n_estimators=300, learning_rate=0.05, max_depth=4, random_state=42),
+    "XGBoost": xgb.XGBRegressor(n_estimators=300, learning_rate=0.05, max_depth=5, subsample=0.8, colsample_bytree=0.8, random_state=42),
+    "LightGBM": lgb.LGBMRegressor(n_estimators=300, learning_rate=0.05, max_depth=5, random_state=42, verbose=-1),
+    "CatBoost": CatBoostRegressor(iterations=300, learning_rate=0.05, depth=6, random_state=42, verbose=False),
+}
+
+results = []
+trained = {}
+
+print(f"{'Model':20s}  {'MAE':>8s}  {'RMSE':>8s}  {'R2':>8s}")
+print("-" * 50)
+
+for name, model in models.items():
+    model.fit(X_train, y_train)
+    preds = model.predict(X_test)
+    mae = mean_absolute_error(y_test, preds)
+    rmse = np.sqrt(mean_squared_error(y_test, preds))
+    r2 = r2_score(y_test, preds)
+    results.append({"Model": name, "MAE": round(mae, 2), "RMSE": round(rmse, 2), "R2": round(r2, 3)})
+    trained[name] = model
+    print(f"{name:20s}  {mae:8.2f}  {rmse:8.2f}  {r2:8.3f}")
+
+# ---------- 3. Stacking ensemble ----------
+stack = StackingRegressor(
+    estimators=[
+        ("rf", RandomForestRegressor(n_estimators=150, max_depth=10, random_state=42)),
+        ("xgb", xgb.XGBRegressor(n_estimators=150, max_depth=4, random_state=42)),
+        ("lgb", lgb.LGBMRegressor(n_estimators=150, max_depth=4, random_state=42, verbose=-1)),
+    ],
+    final_estimator=Ridge(alpha=1.0),
+    n_jobs=-1
+)
+stack.fit(X_train, y_train)
+preds = stack.predict(X_test)
+mae = mean_absolute_error(y_test, preds)
+rmse = np.sqrt(mean_squared_error(y_test, preds))
+r2 = r2_score(y_test, preds)
+results.append({"Model": "Stacking Ensemble", "MAE": round(mae, 2), "RMSE": round(rmse, 2), "R2": round(r2, 3)})
+trained["Stacking Ensemble"] = stack
+print(f"{'Stacking Ensemble':20s}  {mae:8.2f}  {rmse:8.2f}  {r2:8.3f}")
+
+# ---------- 4. Pick and save the best model ----------
+results_df = pd.DataFrame(results).sort_values("R2", ascending=False)
+best_name = results_df.iloc[0]["Model"]
+best_model = trained[best_name]
+
+print(f"\nBest model: {best_name} (R2 = {results_df.iloc[0]['R2']})")
+
+joblib.dump(best_model, "final_aqi_model.pkl")
+results_df.to_csv("model_report.csv", index=False)
+
+# Feature importance for the report (tree-based models only)
+if hasattr(best_model, "feature_importances_"):
+    importance = pd.Series(best_model.feature_importances_, index=FEATURES).sort_values(ascending=False)
+    print("\nFeature importance:")
+    print(importance)
+    importance.to_csv("feature_importance.csv")
+
+print("\nSaved: final_aqi_model.pkl, model_report.csv, feature_importance.csv")
