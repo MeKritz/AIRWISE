@@ -62,17 +62,8 @@ st.markdown("""
 
 5. Recommend the Cleanest Route
 
-6. Display Interactive Map
 """)
-c1, c2, c3, c4 = st.columns(4)
 
-c1.metric("Routes Compared", "3")
-
-c2.metric("Lowest AQI", "42")
-
-c3.metric("Distance", "5.4 km")
-
-c4.metric("Travel Time", "18 min")
 if st.button("🚀 Start Planning"):
     st.success("Navigate to the Route Planner page from the sidebar.")
     
