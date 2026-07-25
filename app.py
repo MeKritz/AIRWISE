@@ -44,11 +44,12 @@ if "model" not in st.session_state:
     else:
         st.session_state["model"] = None
 
-# 3. Setup Navigation (Use clean relative paths for Streamlit Pages)
-home = st.Page("pages/home.py", title="Home", icon="🏠", default=True)
-planner = st.Page("pages/route_planner.py", title="Route Planner", icon="🗺️")
-comparison = st.Page("pages/route_comparison.py", title="Route Comparison", icon="📊")
-dashboard = st.Page("pages/dashboard.py", title="Dashboard", icon="📈")
+# 3. Setup Navigation in Desired Order:
+# 1st: Home | 2nd: Dashboard | 3rd: Route Planner | 4th: Route Comparison
+Home = st.Page("pages/home.py", title="Home", icon="🏠", default=True)
+Dashboard = st.Page("pages/dashboard.py", title="Dashboard", icon="📈")
+Planner = st.Page("pages/route_planner.py", title="Route Planner", icon="🗺️")
+Comparison = st.Page("pages/route_comparison.py", title="Route Comparison", icon="📊")
 
-pg = st.navigation([home, planner, comparison, dashboard])
+pg = st.navigation([Home, Dashboard, Planner, Comparison])
 pg.run()

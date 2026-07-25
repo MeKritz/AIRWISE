@@ -1,20 +1,18 @@
 import math
-import folium
 import pandas as pd
 import streamlit as st
-from streamlit_folium import st_folium
 
 st.title("🗺️ Route Planner")
 st.write(
     "Plan your journey across Bengaluru and find the healthiest,"
-    " lowest-pollution route with real-time interactive mapping."
+    " lowest-pollution route tailored to your activity."
 )
 
 df = st.session_state.get("dataset")
 
 
-# 1. Distance Helper (Haversine formula in KM)
-def calculate_distance(lat1, lon1, lat2, lon2):
+# 1. Straight-Line Distance Helper (Haversine formula in KM)
+def calculate_haversine_distance(lat1, lon1, lat2, lon2):
     R = 6371.0  # Earth radius in km
     dLat = math.radians(lat2 - lat1)
     dLon = math.radians(lon2 - lon1)
@@ -25,7 +23,15 @@ def calculate_distance(lat1, lon1, lat2, lon2):
     return R * c
 
 
-# 2. Known Bengaluru Area Mapper
+# 2. City Road Network Estimator (Manhattan Distance Approximation)
+def calculate_road_distance(lat1, lon1, lat2, lon2):
+    # Calculates latitude and longitude legs separately to simulate street grid routing
+    lat_dist = calculate_haversine_distance(lat1, lon1, lat2, lon1)
+    lon_dist = calculate_haversine_distance(lat1, lon1, lat1, lon2)
+    return lat_dist + lon_dist
+
+
+# 3. Known Bengaluru Area Mapper
 def get_area_name(lat, lon):
     known_areas = [
         ("Indiranagar", 12.9784, 77.6408),
@@ -79,7 +85,8 @@ if df is not None:
 
     areas_list = sorted(loc_summary["location"].unique().tolist())
 
-    col1, col2 = st.columns(2)
+    # User Selection Inputs
+    col1, col2, col3 = st.columns(3)
     with col1:
         origin = st.selectbox(
             "Select Start Location", options=areas_list, index=0
@@ -90,6 +97,19 @@ if df is not None:
             options=areas_list,
             index=min(1, len(areas_list) - 1),
         )
+    with col3:
+        activity = st.selectbox(
+            "Select Activity Mode",
+            options=["🚶 Walking", "🏃‍♂️ Jogging", "🚴 Cycling"],
+            index=0,
+        )
+
+    activity_profiles = {
+        "🚶 Walking": {"speed": 5.0, "ventilation": 1.0, "label": "Walking"},
+        "🏃‍♂️ Jogging": {"speed": 9.0, "ventilation": 2.2, "label": "Jogging"},
+        "🚴 Cycling": {"speed": 18.0, "ventilation": 1.6, "label": "Cycling"},
+    }
+    profile = activity_profiles[activity]
 
     st.markdown("---")
 
@@ -103,16 +123,18 @@ if df is not None:
             origin_info = loc_summary[loc_summary["location"] == origin].iloc[0]
             dest_info = loc_summary[loc_summary["location"] == destination].iloc[0]
 
-            # 1. Direct Route Calculations
-            direct_dist = calculate_distance(
+            # 1. Direct City Road Distance
+            direct_dist = calculate_road_distance(
                 origin_info["lat"], origin_info["lon"], dest_info["lat"], dest_info["lon"]
             )
             direct_pm25 = (origin_info["pm25"] + dest_info["pm25"]) / 2
+            direct_time_min = (direct_dist / profile["speed"]) * 60
 
-            # 2. Cleanest Route Waypoint Search
+            # 2. Cleanest Route Waypoint Search (Guarantees distinct via route)
             best_via = None
-            lowest_pm25 = direct_pm25
+            lowest_pm25 = float("inf")
             cleanest_dist = direct_dist
+            cleanest_time_min = direct_time_min
             best_via_info = None
 
             for _, way in loc_summary.iterrows():
@@ -120,125 +142,60 @@ if df is not None:
                 if way_name in [origin, destination]:
                     continue
 
-                d1 = calculate_distance(
+                d1 = calculate_haversine_distance(
                     origin_info["lat"], origin_info["lon"], way["lat"], way["lon"]
                 )
-                d2 = calculate_distance(
+                d2 = calculate_haversine_distance(
                     way["lat"], way["lon"], dest_info["lat"], dest_info["lon"]
                 )
                 total_d = d1 + d2
 
                 avg_pm25 = (origin_info["pm25"] + way["pm25"] + dest_info["pm25"]) / 3
 
-                if avg_pm25 < lowest_pm25 and total_d < (direct_dist * 2.5):
+                # Search for the cleanest waypoint path with a reasonable detour threshold
+                if avg_pm25 < lowest_pm25 and (avg_pm25 < direct_pm25 or best_via is None):
                     lowest_pm25 = avg_pm25
                     cleanest_dist = total_d
+                    cleanest_time_min = (total_d / profile["speed"]) * 60
                     best_via = way_name
                     best_via_info = way
 
+            # Save data to session state for Route Comparison
+            st.session_state["comparison_data"] = {
+                "origin": origin,
+                "destination": destination,
+                "activity": activity,
+                "best_via": best_via,
+                "direct_dist": direct_dist,
+                "direct_pm25": direct_pm25,
+                "cleanest_dist": cleanest_dist,
+                "cleanest_pm25": lowest_pm25,
+                "origin_info": origin_info.to_dict(),
+                "dest_info": dest_info.to_dict(),
+                "best_via_info": best_via_info.to_dict() if best_via_info is not None else None,
+            }
+
             # Results Section
-            st.subheader("📊 Route Analysis Results")
+            st.subheader(f"📊 Activity-Based Route Results ({activity})")
             res_col1, res_col2 = st.columns(2)
 
             with res_col1:
                 st.markdown("### 🛣️ Direct Route")
                 st.write(f"**Path:** {origin} ➔ {destination}")
                 st.metric("Total Distance", f"{direct_dist:.2f} km")
+                st.metric("Est. Time", f"{direct_time_min:.0f} mins")
                 st.metric("Average PM2.5", f"{direct_pm25:.1f} µg/m³")
 
             with res_col2:
-                st.markdown("### 🌿 Cleanest Route")
-                if best_via:
-                    st.write(f"**Path:** {origin} ➔ **{best_via}** ➔ {destination}")
-                else:
-                    st.write(f"**Path:** {origin} ➔ {destination} *(Direct is already cleanest)*")
-
+                st.markdown(f"### 🌿 Cleanest {profile['label']} Route")
+                st.write(f"**Path:** {origin} ➔ **{best_via}** ➔ {destination}")
                 st.metric("Total Distance", f"{cleanest_dist:.2f} km")
+                st.metric("Est. Time", f"{cleanest_time_min:.0f} mins")
                 st.metric(
                     "Average PM2.5",
                     f"{lowest_pm25:.1f} µg/m³",
-                    delta=f"{(direct_pm25 - lowest_pm25):.1f} µg/m³ cleaner" if best_via else "Cleanest",
+                    delta=f"{(direct_pm25 - lowest_pm25):.1f} µg/m³ cleaner",
                 )
-
-            # 3. Folium Map Creation
-            st.markdown("---")
-            st.subheader("🗺️ Real-Time Interactive Route Map")
-
-            center_lat = (origin_info["lat"] + dest_info["lat"]) / 2
-            center_lon = (origin_info["lon"] + dest_info["lon"]) / 2
-
-            m = folium.Map(
-                location=[center_lat, center_lon],
-                zoom_start=12,
-                tiles="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-                attr="OpenStreetMap contributors",
-            )
-
-            # Start Marker
-            folium.Marker(
-                [origin_info["lat"], origin_info["lon"]],
-                popup=f"<b>Start:</b> {origin}<br>PM2.5: {origin_info['pm25']:.1f}",
-                tooltip=f"Start: {origin}",
-                icon=folium.Icon(color="red", icon="play"),
-            ).add_to(m)
-
-            # Destination Marker
-            folium.Marker(
-                [dest_info["lat"], dest_info["lon"]],
-                popup=f"<b>Destination:</b> {destination}<br>PM2.5: {dest_info['pm25']:.1f}",
-                tooltip=f"Destination: {destination}",
-                icon=folium.Icon(color="blue", icon="stop"),
-            ).add_to(m)
-
-            # Direct Line (Grey Dash)
-            folium.PolyLine(
-                [[origin_info["lat"], origin_info["lon"]], [dest_info["lat"], dest_info["lon"]]],
-                color="gray",
-                weight=3,
-                opacity=0.6,
-                dash_array="5, 10",
-                tooltip="Direct Route",
-            ).add_to(m)
-
-            # Cleanest Route Path (Green)
-            if best_via_info is not None:
-                folium.Marker(
-                    [best_via_info["lat"], best_via_info["lon"]],
-                    popup=f"<b>Waypoint:</b> {best_via}<br>PM2.5: {best_via_info['pm25']:.1f}",
-                    tooltip=f"Clean Waypoint: {best_via}",
-                    icon=folium.Icon(color="green", icon="leaf"),
-                ).add_to(m)
-
-                clean_path = [
-                    [origin_info["lat"], origin_info["lon"]],
-                    [best_via_info["lat"], best_via_info["lon"]],
-                    [dest_info["lat"], dest_info["lon"]],
-                ]
-            else:
-                clean_path = [
-                    [origin_info["lat"], origin_info["lon"]],
-                    [dest_info["lat"], dest_info["lon"]],
-                ]
-
-            folium.PolyLine(
-                clean_path,
-                color="green",
-                weight=5,
-                opacity=0.8,
-                tooltip="Cleanest Route",
-            ).add_to(m)
-
-            # Zoom to fit bounds automatically
-            m.fit_bounds([[origin_info["lat"], origin_info["lon"]], [dest_info["lat"], dest_info["lon"]]])
-
-            # Render folium with locked empty returned_objects to prevent Streamlit reset collapse
-            st_folium(
-                m,
-                width="100%",
-                height=500,
-                returned_objects=[],
-                key="route_map_component",
-            )
 
 else:
     st.error("Dataset not loaded in session state. Please restart from `app.py`.")

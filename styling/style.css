@@ -6,7 +6,7 @@
 /* Sidebar */
 
 section[data-testid="stSidebar"]{
-    background:#0f172a;
+    background:#080808;
 }
 
 section[data-testid="stSidebar"] *{
@@ -36,7 +36,7 @@ h2,h3{
 
     border-radius:12px;
 
-    background:#22c55e;
+    background:#3d423f;
 
     color:white;
 
@@ -54,7 +54,7 @@ h2,h3{
 
 .stButton>button:hover{
 
-    background:#15803d;
+    background:#131514;
 
     transform:scale(1.02);
 
