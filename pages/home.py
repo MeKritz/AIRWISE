@@ -25,8 +25,8 @@ not just the fastest.
 st.write(
 """
 Find the healthiest route for walking,
-cycling and jogging using AI-powered
-air pollution prediction.
+cycling and jogging through
+air pollution prediction using PM 2.5.
 """
 )
 st.divider()
